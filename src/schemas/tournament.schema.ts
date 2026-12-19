@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { offsetPaginationSchema } from "./pagination.schema";
+import { positiveDecimalSchema } from "./money.schema";
 
 export const joinTournamentParamsSchema = z.object({
   id: z.string().min(1, "Tournament ID is required"),
@@ -31,3 +32,33 @@ export const tournamentListQuerySchema = offsetPaginationSchema.extend({
 });
 
 export type TournamentListQuery = z.infer<typeof tournamentListQuerySchema>;
+
+/**
+ * Body for POST /api/tournaments. entryFee and prizePool use the shared
+ * positive-decimal schema, so a zero or negative fee fails here with a 400
+ * instead of reaching the service. Unknown fields pass through untouched.
+ */
+export const createTournamentSchema = z
+  .looseObject({
+    name: z.string().min(1, "Tournament name is required"),
+    description: z.string(),
+    mode: tournamentModeSchema,
+    entryFee: positiveDecimalSchema("entryFee"),
+    prizePool: positiveDecimalSchema("prizePool"),
+    maxParticipants: z
+      .number()
+      .int("maxParticipants must be a whole number")
+      .min(1, "maxParticipants must be at least 1"),
+    startTime: z.union([z.string().min(1), z.date()]),
+    endTime: z.union([z.string().min(1), z.date()]),
+    rounds: z
+      .number()
+      .int("rounds must be a whole number")
+      .min(1, "rounds must be at least 1"),
+  })
+  .refine((data) => new Date(data.endTime) > new Date(data.startTime), {
+    message: "endTime must be after startTime",
+    path: ["endTime"],
+  });
+
+export type CreateTournamentInput = z.infer<typeof createTournamentSchema>;

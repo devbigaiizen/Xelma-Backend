@@ -3,6 +3,7 @@ import { validate } from "../middleware/validate.middleware";
 import { authenticateUser, AuthenticatedRequest } from "../middleware/auth.middleware";
 import { asyncHandler } from "../middleware/errorHandler.middleware";
 import {
+  createTournamentSchema,
   joinTournamentParamsSchema,
   tournamentListQuerySchema,
   TournamentListQuery,
@@ -133,6 +134,7 @@ router.get(
 router.post(
   "/",
   authenticateUser,
+  validate(createTournamentSchema, "body"),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const created = await tournamentService.createTournament(req.body);
     return sendSuccess(res, created);
